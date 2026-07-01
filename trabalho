@@ -1,0 +1,83 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("kotlin-kapt")
+}
+
+dependencies {
+
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
+
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")
+}import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "tarefas")
+data class Task(
+
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+
+    val titulo: String
+)import androidx.room.*
+
+@Dao
+interface TaskDao {
+
+    @Query("SELECT * FROM tarefas")
+    fun listar(): List<Task>
+
+    @Insert
+    fun adicionar(task: Task)
+
+    @Delete
+    fun remover(task: Task)
+}import androidx.room.Database
+import androidx.room.RoomDatabase
+
+@Database(
+    entities = [Task::class],
+    version = 1
+)
+
+abstract class AppDatabase : RoomDatabase() {
+
+    abstract fun taskDao(): TaskDao
+
+}import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.room.Room
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var banco: AppDatabase
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        banco = Room.databaseBuilder(
+            applicationContext,
+            AppDatabase::class.java,
+            "tarefas_db"
+        )
+            .allowMainThreadQueries()
+            .build()
+
+        val dao = banco.taskDao()
+
+        dao.adicionar(Task(titulo = "Estudar Kotlin"))
+        dao.adicionar(Task(titulo = "Fazer atividade"))
+
+        println(dao.listar())
+
+        val lista = dao.listar()
+
+        if (lista.isNotEmpty()) {
+            dao.remover(lista[0])
+        }
+
+        println(dao.listar())
+    }
+}
